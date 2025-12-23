@@ -5,13 +5,12 @@ static uint64 (*syscalls[])(void) = {
     [SYS_brk] sys_brk,
     [SYS_mmap] sys_mmap,
     [SYS_munmap] sys_munmap,
-    [SYS_print_str] sys_print_str,
-    [SYS_print_int] sys_print_int,
-    [SYS_getpid] sys_getpid,
     [SYS_fork] sys_fork,
     [SYS_wait] sys_wait,
     [SYS_exit] sys_exit,
     [SYS_sleep] sys_sleep,
+    [SYS_getpid] sys_getpid,
+
 };
 
 // 基于系统调用表的请求跳转
@@ -80,4 +79,27 @@ void arg_str(int n, char *buf, int maxlen)
     arg_uint64(n, &addr);
 
     uvm_copyin_str(p->pgtbl, (uint64)buf, addr, maxlen);
+}
+
+// 返回 n 号参数对应的文件
+int arg_fd(int n, uint32 *pfd, file_t **pfile)
+{
+    uint32 fd;
+    file_t *file;
+    arg_uint32(n, &fd);
+
+    // 越界fd
+    if (fd >= N_OPEN_FILE_PER_PROC)
+        return -1;
+    
+    file = myproc()->open_file[fd];
+    
+    // 无效fd
+    if (file == NULL)
+        return -1;
+
+    if (pfd) *pfd = fd;
+    if (pfile) *pfile = file;
+
+    return 0;
 }
